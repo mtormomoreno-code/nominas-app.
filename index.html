@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Gestión de Nóminas - Restaurantes</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Reset específico para iOS Safari */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Prevenir zoom en inputs en iOS */
+        input[type="text"],
+        input[type="number"],
+        input[type="email"],
+        input[type="tel"],
+        select,
+        textarea {
+            font-size: 16px !important; /* Previene auto-zoom en iOS */
+        }
+        
+        /* Fix para modales en iOS */
+        html {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* Mejorar scroll suave en iOS */
+        html, body {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            color: #d4af37;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 3px solid #d4af37;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header .month {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .toolbar {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation; /* Mejora respuesta táctil iOS */
+            -webkit-appearance: none; /* Remueve estilos nativos iOS */
+            appearance: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #d4af37 0%, #f4d03f 100%);
+            color: #000;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #f4d03f 0%, #d4af37 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(212,175,55,0.5);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #2d2d2d;
+            color: #d4af37;
+            border: 2px solid #d4af37;
+        }
+
+        .btn-secondary:hover {
+            background: #1a1a1a;
+            color: #f4d03f;
+            border-color: #f4d03f;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-edit {
+            background: #ffc107;
+            color: #000;
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+
+        .btn-edit:hover {
+            background: #e0a800;
+        }
+
+        .filter-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+        }
+
+        select, input {
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+            -webkit-appearance: none; /* Remueve estilos nativos iOS */
+            appearance: none;
+            background-color: white; /* Forzar fondo blanco en iOS */
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #d4af37;
+            box-shadow: 0 0 0 3px rgba(212,175,55,0.2);
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .employee-list {
+            display: grid;
+            gap: 20px;
+        }
+
+        .employee-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .employee-card:hover {
+            border-color: #d4af37;
+            box-shadow: 0 5px 20px rgba(212,175,55,0.3);
+            transform: translateY(-2px);
+        }
+
+        .employee-card.paid {
+            border-left: 5px solid #28a745;
+        }
+
+        .employee-card.pending {
+            border-left: 5px solid #ffc107;
+        }
+
+        .employee-card.alert {
+            border-left: 5px solid #dc3545;
+        }
+
+        .employee-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .employee-name {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .employee-local {
+            color: #d4af37;
+            font-weight: 600;
+            background: #1a1a1a;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            border: 1px solid #d4af37;
+        }
+
+        .employee-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .employee-summary {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-weight: 600;
+        }
+
+        .summary-row.total {
+            border-top: 2px solid #dee2e6;
+            margin-top: 10px;
+            padding-top: 10px;
+            font-size: 1.1em;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .status-badge.paid {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.alert {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .employee-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            -webkit-overflow-scrolling: touch;
+            overflow-y: auto;
+            transform: translateZ(0); /* Forzar aceleración GPU */
+            -webkit-transform: translateZ(0);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch; /* Suavizado de scroll iOS */
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            position: relative;
+            transform: translateZ(0); /* Forzar aceleración GPU en iOS */
+            -webkit-transform: translateZ(0);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            color: #d4af37;
+            padding: 25px;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 3px solid #d4af37;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.5em;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .modal-footer {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .summary-panel {
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            color: #d4af37;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 2px solid #d4af37;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .summary-item {
+            background: rgba(212,175,55,0.15);
+            padding: 15px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212,175,55,0.3);
+        }
+
+        .summary-item .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .summary-item .value {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .new-employee-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .toggle-switch.active {
+            background: #d4af37;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            left: 33px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .calculated-fields {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 2px solid #d4af37;
+        }
+
+        .calculated-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 1.1em;
+            color: #d4af37;
+        }
+
+        .calculated-row.highlight {
+            border-top: 2px solid #d4af37;
+            padding-top: 15px;
+            margin-top: 10px;
+            font-weight: 700;
+            font-size: 1.2em;
+        }
+
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-container {
+                margin-left: 0;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .employee-details {
+                grid-template-columns: 1fr;
+            }
+
+            .employee-actions {
+                flex-direction: column;
+            }
+        }
+
+        /* Estilos para distribución múltiple */
+        #multiLocalPanel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 2px solid #d4af37;
+        }
+
+        .multi-local-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .multi-local-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .btn-distribute {
+            background: #d4af37;
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+
+        .btn-distribute:hover {
+            background: #f4d03f;
+            transform: translateY(-1px);
+        }
+
+        .multi-local-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .multi-local-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s;
+        }
+
+        .multi-local-item.active {
+            border-color: #d4af37;
+            background: #fffef5;
+        }
+
+        .multi-local-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .multi-local-item label {
+            flex: 1;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .percentage-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-percentage {
+            background: #2d2d2d;
+            color: #d4af37;
+            border: 1px solid #d4af37;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-percentage:hover {
+            background: #d4af37;
+            color: #000;
+            transform: scale(1.1);
+        }
+
+        .percentage-input {
+            width: 70px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1em;
+            padding: 8px;
+            border: 2px solid #d4af37;
+            border-radius: 6px;
+        }
+
+        .total-percentage {
+            margin-top: 15px;
+            padding: 15px;
+            background: #1a1a1a;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #d4af37;
+            border: 2px solid #d4af37;
+        }
+
+        .total-percentage #percentageValue {
+            font-size: 1.4em;
+            margin: 0 10px;
+        }
+
+        .total-percentage #percentageStatus {
+            font-size: 1.3em;
+        }
+
+        .multi-local-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .local-badge {
+            background: #1a1a1a;
+            color: #d4af37;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            border: 1px solid #d4af37;
+        }
+
+        /* Estilos para sección de horas extras */
+        .horas-extras-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 2px solid #d4af37;
+        }
+
+        .section-label {
+            display: block;
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .horas-extras-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .horas-extras-total {
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            color: #d4af37;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2em;
+            font-weight: 700;
+            border: 2px solid #d4af37;
+        }
+
+        .horas-extras-total span:last-child {
+            font-size: 1.4em;
+        }
+
+        @media (max-width: 768px) {
+            .horas-extras-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Gestión de Nóminas</h1>
+            <div class="month" id="currentMonth"></div>
+        </div>
+
+        <div class="toolbar">
+            <button type="button" id="btnAddEmployee" class="btn btn-primary">
+                ➕ Añadir Empleado
+            </button>
+            <button type="button" id="btnCloseMonth" class="btn btn-success">
+                📄 Cerrar Mes
+            </button>
+            <button type="button" id="btnHistory" class="btn btn-secondary">
+                📚 Histórico
+            </button>
+            <div class="filter-container">
+                <label for="localFilter">🔍 Local:</label>
+                <select id="localFilter">
+                    <option value="">Todos</option>
+                    <option value="ORIHUELA 1">ORIHUELA 1</option>
+                    <option value="ORIHUELA 2">ORIHUELA 2</option>
+                    <option value="BENEJÚZAR">BENEJÚZAR</option>
+                    <option value="BIGASTRO">BIGASTRO</option>
+                    <option value="CATRAL">CATRAL</option>
+                    <option value="PUB">PUB</option>
+                    <option value="CHIPI">CHIPI</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="summary-panel">
+                <h2>📈 Resumen del Mes</h2>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="label">Total Empleados</div>
+                        <div class="value" id="totalEmployees">0</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="label">Total a Pagar</div>
+                        <div class="value" id="totalToPay">0€</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="label">Total Pagado</div>
+                        <div class="value" id="totalPaid">0€</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="label">Pendiente</div>
+                        <div class="value" id="totalPending">0€</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="employee-list" id="employeeList"></div>
+        </div>
+    </div>
+
+    <!-- Modal para añadir/editar empleado -->
+    <div class="modal" id="employeeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">➕ Añadir Empleado</h2>
+            </div>
+            <div class="modal-body">
+                <form id="employeeForm">
+                    <div class="new-employee-toggle">
+                        <span>Empleado existente</span>
+                        <div class="toggle-switch" id="newEmployeeToggle"></div>
+                        <span>Nuevo empleado</span>
+                    </div>
+
+                    <div class="form-group" id="existingEmployeeGroup">
+                        <label for="employeeSelect">👤 Seleccionar Empleado</label>
+                        <select id="employeeSelect">
+                            <option value="">-- Seleccionar --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="newEmployeeGroup" style="display: none;">
+                        <label for="employeeName">👤 Nombre del Empleado</label>
+                        <input type="text" id="employeeName" placeholder="Nombre completo">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="local">📍 Local</label>
+                        <select id="local" required>
+                            <option value="">-- Seleccionar --</option>
+                            <option value="ORIHUELA 1">ORIHUELA 1</option>
+                            <option value="ORIHUELA 2">ORIHUELA 2</option>
+                            <option value="BENEJÚZAR">BENEJÚZAR</option>
+                            <option value="BIGASTRO">BIGASTRO</option>
+                            <option value="CATRAL">CATRAL</option>
+                            <option value="PUB">PUB</option>
+                            <option value="CHIPI">CHIPI</option>
+                            <option value="VARIOS">VARIOS</option>
+                        </select>
+                    </div>
+
+                    <!-- Panel de distribución múltiple -->
+                    <div id="multiLocalPanel" style="display: none;">
+                        <div class="multi-local-header">
+                            <h3>📍 Distribución por locales</h3>
+                            <button type="button" id="btnDistributeEqually" class="btn-distribute">⚖️ Repartir equitativamente</button>
+                        </div>
+                        <div class="multi-local-list" id="multiLocalList"></div>
+                        <div class="total-percentage" id="totalPercentage">
+                            Total: <span id="percentageValue">0%</span> <span id="percentageStatus"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sueldo">💰 Sueldo Base</label>
+                            <input type="number" id="sueldo" step="0.01" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="nomina">📝 Nómina</label>
+                            <input type="number" id="nomina" step="0.01" value="0">
+                        </div>
+                    </div>
+
+                    <!-- Horas Extras con desplegables -->
+                    <div class="horas-extras-section">
+                        <label class="section-label">⏰ HORAS EXTRAS</label>
+                        <div class="horas-extras-grid">
+                            <div class="form-group">
+                                <label for="horasExtrasCantidad">Cantidad de horas:</label>
+                                <select id="horasExtrasCantidad">
+                                    <option value="0">0 horas</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="horasExtrasPrecio">Precio por hora:</label>
+                                <select id="horasExtrasPrecio">
+                                    <option value="0">Seleccionar precio</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="horas-extras-total">
+                            <span>TOTAL H. EXTRAS:</span>
+                            <span id="horasExtrasTotal">0.00€</span>
+                        </div>
+                        <input type="hidden" id="horasExtras" value="0">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="adelantos">💸 Adelantos</label>
+                            <input type="number" id="adelantos" step="0.01" value="0">
+                        </div>
+                        <div class="form-group">
+                            <!-- Espacio vacío para mantener el grid -->
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="efectivo">💵 Efectivo</label>
+                            <input type="number" id="efectivo" step="0.01" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="transferencia">🏦 Transferencia</label>
+                            <input type="number" id="transferencia" step="0.01" value="0">
+                        </div>
+                    </div>
+
+                    <div class="calculated-fields">
+                        <div class="calculated-row">
+                            <span>✅ Total a Pagar:</span>
+                            <span id="calcTotalPagar">0.00€</span>
+                        </div>
+                        <div class="calculated-row">
+                            <span>💰 Total Pagado:</span>
+                            <span id="calcTotalPagado">0.00€</span>
+                        </div>
+                        <div class="calculated-row highlight">
+                            <span>⚠️ Pendiente:</span>
+                            <span id="calcPendiente">0.00€</span>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="employeeId">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnCancelModal" class="btn btn-secondary">❌ Cancelar</button>
+                <button type="submit" form="employeeForm" class="btn btn-primary">💾 Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sistema de almacenamiento
+        let employees = [];
+        let employeeNames = new Set();
+        let currentFilter = '';
+        let editingId = null;
+        let multiLocalDistribution = {};
+
+        const LOCALES = [
+            'ORIHUELA 1',
+            'ORIHUELA 2',
+            'BENEJÚZAR',
+            'BIGASTRO',
+            'CATRAL',
+            'PUB',
+            'CHIPI'
+        ];
+
+        // Inicializar la aplicación
+        function init() {
+            loadData();
+            updateCurrentMonth();
+            loadEmployeeNames();
+            initializeHorasExtrasSelects();
+            initializeEventListeners();
+            updateEmployeeList();
+            updateSummary();
+        }
+
+        // Inicializar todos los event listeners (compatibilidad Safari iOS)
+        function initializeEventListeners() {
+            
+            
+            // Botones principales
+            var btnAdd = document.getElementById('btnAddEmployee');
+            
+            if (btnAdd) {
+                btnAdd.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    openModal();
+                });
+            }
+            
+            var btnClose = document.getElementById('btnCloseMonth');
+            if (btnClose) {
+                btnClose.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    closeMonth();
+                });
+            }
+            
+            var btnHistory = document.getElementById('btnHistory');
+            if (btnHistory) {
+                btnHistory.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    showHistory();
+                });
+            }
+
+            // Filtro de local
+            var localFilter = document.getElementById('localFilter');
+            if (localFilter) {
+                localFilter.addEventListener('change', function() {
+                    filterByLocal();
+                });
+            }
+
+            // Selector de local en modal
+            var localSelect = document.getElementById('local');
+            if (localSelect) {
+                localSelect.addEventListener('change', function() {
+                    handleLocalChange();
+                });
+            }
+
+            // Horas extras
+            var horasCanSelect = document.getElementById('horasExtrasCantidad');
+            if (horasCanSelect) {
+                horasCanSelect.addEventListener('change', function() {
+                    calculateHorasExtras();
+                });
+            }
+            
+            var horasPrecioSelect = document.getElementById('horasExtrasPrecio');
+            if (horasPrecioSelect) {
+                horasPrecioSelect.addEventListener('change', function() {
+                    calculateHorasExtras();
+                });
+            }
+
+            // Campos numéricos que recalculan totales
+            var fieldsToCalculate = ['sueldo', 'adelantos', 'efectivo', 'transferencia'];
+            fieldsToCalculate.forEach(function(fieldId) {
+                var field = document.getElementById(fieldId);
+                if (field) {
+                    field.addEventListener('input', function() {
+                        calculateTotals();
+                    });
+                }
+            });
+
+            // Toggle de nuevo empleado
+            var toggle = document.getElementById('newEmployeeToggle');
+            
+            if (toggle) {
+                toggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    toggleNewEmployee();
+                });
+            }
+
+            // Selector de empleado existente
+            var empSelect = document.getElementById('employeeSelect');
+            if (empSelect) {
+                empSelect.addEventListener('change', function() {
+                    loadEmployeeData();
+                });
+            }
+
+            // Botón repartir equitativamente
+            var btnDist = document.getElementById('btnDistributeEqually');
+            if (btnDist) {
+                btnDist.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    distributeEqually();
+                });
+            }
+
+            // Botón cancelar modal
+            var btnCancel = document.getElementById('btnCancelModal');
+            if (btnCancel) {
+                btnCancel.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    closeModal();
+                });
+            }
+
+            // Formulario de empleado
+            var empForm = document.getElementById('employeeForm');
+            if (empForm) {
+                empForm.addEventListener('submit', function(event) {
+                    event.preventDefault();
+                    saveEmployee(event);
+                });
+            }
+
+            // Click fuera del modal para cerrar
+            var modal = document.getElementById('employeeModal');
+            if (modal) {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === modal) {
+                        closeModal();
+                    }
+                });
+            }
+            
+            
+        }
+
+        // Inicializar desplegables de horas extras
+        function initializeHorasExtrasSelects() {
+            // Desplegable de cantidad (0-100 horas)
+            const cantidadSelect = document.getElementById('horasExtrasCantidad');
+            for (let i = 0; i <= 100; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i === 0 ? '0 horas' : i === 1 ? '1 hora' : `${i} horas`;
+                cantidadSelect.appendChild(option);
+            }
+
+            // Desplegable de precio (8.00€ a 100.00€ en incrementos de 0.50€)
+            const precioSelect = document.getElementById('horasExtrasPrecio');
+            for (let precio = 8.00; precio <= 100.00; precio += 0.50) {
+                const option = document.createElement('option');
+                option.value = precio.toFixed(2);
+                option.textContent = `${precio.toFixed(2)} €/h`;
+                precioSelect.appendChild(option);
+            }
+        }
+
+        // Calcular horas extras
+        function calculateHorasExtras() {
+            const cantidad = parseFloat(document.getElementById('horasExtrasCantidad').value) || 0;
+            const precio = parseFloat(document.getElementById('horasExtrasPrecio').value) || 0;
+            const total = cantidad * precio;
+
+            document.getElementById('horasExtrasTotal').textContent = total.toFixed(2) + '€';
+            document.getElementById('horasExtras').value = total.toFixed(2);
+
+            // Recalcular totales generales
+            calculateTotals();
+        }
+
+        // Manejar cambio de local
+        function handleLocalChange() {
+            const localSelect = document.getElementById('local');
+            const multiPanel = document.getElementById('multiLocalPanel');
+            
+            if (localSelect.value === 'VARIOS') {
+                multiPanel.style.display = 'block';
+                initializeMultiLocal();
+            } else {
+                multiPanel.style.display = 'none';
+                multiLocalDistribution = {};
+            }
+        }
+
+        // Inicializar panel de múltiples locales
+        function initializeMultiLocal() {
+            const container = document.getElementById('multiLocalList');
+            
+            // Si ya hay distribución guardada, usarla
+            if (Object.keys(multiLocalDistribution).length === 0) {
+                // Inicializar vacío
+                LOCALES.forEach(local => {
+                    multiLocalDistribution[local] = { checked: false, percentage: 0 };
+                });
+            }
+            
+            renderMultiLocalList();
+        }
+
+        // Renderizar lista de locales múltiples
+        function renderMultiLocalList() {
+            const container = document.getElementById('multiLocalList');
+            
+            container.innerHTML = LOCALES.map(local => {
+                const data = multiLocalDistribution[local] || { checked: false, percentage: 0 };
+                const localId = local.replace(/\s+/g, '-');
+                return `
+                    <div class="multi-local-item ${data.checked ? 'active' : ''}" id="item-${localId}">
+                        <input 
+                            type="checkbox" 
+                            id="check-${localId}" 
+                            ${data.checked ? 'checked' : ''}
+                            data-local="${local}"
+                        >
+                        <label for="check-${localId}">${local}</label>
+                        <div class="percentage-controls">
+                            <button type="button" class="btn-percentage btn-minus" data-local="${local}" ${!data.checked ? 'disabled' : ''}>-</button>
+                            <input 
+                                type="number" 
+                                class="percentage-input" 
+                                id="percent-${localId}" 
+                                value="${data.percentage}" 
+                                min="0" 
+                                max="100" 
+                                step="1"
+                                ${!data.checked ? 'disabled' : ''}
+                                data-local="${local}"
+                            >
+                            <span style="color: #d4af37; font-weight: 600;">%</span>
+                            <button type="button" class="btn-percentage btn-plus" data-local="${local}" ${!data.checked ? 'disabled' : ''}>+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Añadir event listeners a los elementos dinámicos
+            LOCALES.forEach(local => {
+                const localId = local.replace(/\s+/g, '-');
+                
+                // Checkbox
+                const checkbox = document.getElementById(`check-${localId}`);
+                if (checkbox) {
+                    checkbox.addEventListener('change', function() {
+                        toggleLocal(local);
+                    });
+                }
+                
+                // Input de porcentaje
+                const percentInput = document.getElementById(`percent-${localId}`);
+                if (percentInput) {
+                    percentInput.addEventListener('input', function() {
+                        updatePercentage(local, this.value);
+                    });
+                }
+            });
+            
+            // Botones +/-
+            document.querySelectorAll('.btn-minus').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const local = this.getAttribute('data-local');
+                    adjustPercentage(local, -5);
+                });
+            });
+            
+            document.querySelectorAll('.btn-plus').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const local = this.getAttribute('data-local');
+                    adjustPercentage(local, 5);
+                });
+            });
+            
+            updateTotalPercentage();
+        }
+
+        // Toggle local checkbox
+        function toggleLocal(local) {
+            const checkbox = document.getElementById(`check-${local.replace(/\s+/g, '-')}`);
+            multiLocalDistribution[local].checked = checkbox.checked;
+            
+            if (checkbox.checked) {
+                // Al activar, redistribuir equitativamente
+                distributeEqually();
+            } else {
+                // Al desactivar, poner su porcentaje a 0 y redistribuir el resto
+                multiLocalDistribution[local].percentage = 0;
+                redistributeRemaining();
+            }
+            
+            renderMultiLocalList();
+        }
+
+        // Ajustar porcentaje con botones +/-
+        function adjustPercentage(local, delta) {
+            const currentValue = multiLocalDistribution[local].percentage;
+            let newValue = currentValue + delta;
+            
+            if (newValue < 0) newValue = 0;
+            if (newValue > 100) newValue = 100;
+            
+            multiLocalDistribution[local].percentage = newValue;
+            
+            document.getElementById(`percent-${local.replace(/\s+/g, '-')}`).value = newValue;
+            updateTotalPercentage();
+        }
+
+        // Actualizar porcentaje desde input
+        function updatePercentage(local, value) {
+            let numValue = parseFloat(value) || 0;
+            if (numValue < 0) numValue = 0;
+            if (numValue > 100) numValue = 100;
+            
+            multiLocalDistribution[local].percentage = numValue;
+            updateTotalPercentage();
+        }
+
+        // Redistribuir el porcentaje restante equitativamente
+        function redistributeRemaining() {
+            const checkedLocals = LOCALES.filter(l => multiLocalDistribution[l].checked);
+            
+            if (checkedLocals.length === 0) {
+                updateTotalPercentage();
+                return;
+            }
+            
+            const total = checkedLocals.reduce((sum, l) => sum + multiLocalDistribution[l].percentage, 0);
+            
+            if (total < 100) {
+                const remaining = 100 - total;
+                const perLocal = remaining / checkedLocals.length;
+                
+                checkedLocals.forEach(local => {
+                    multiLocalDistribution[local].percentage += perLocal;
+                    multiLocalDistribution[local].percentage = Math.round(multiLocalDistribution[local].percentage * 10) / 10;
+                });
+            }
+            
+            renderMultiLocalList();
+        }
+
+        // Distribuir equitativamente
+        function distributeEqually() {
+            const checkedLocals = LOCALES.filter(l => multiLocalDistribution[l].checked);
+            
+            if (checkedLocals.length === 0) {
+                alert('Debes seleccionar al menos un local');
+                return;
+            }
+            
+            const percentage = 100 / checkedLocals.length;
+            const roundedPercentage = Math.round(percentage * 10) / 10;
+            
+            // Resetear todos a 0
+            LOCALES.forEach(local => {
+                if (!multiLocalDistribution[local].checked) {
+                    multiLocalDistribution[local].percentage = 0;
+                }
+            });
+            
+            // Asignar porcentaje equitativo
+            let totalAssigned = 0;
+            checkedLocals.forEach((local, index) => {
+                if (index === checkedLocals.length - 1) {
+                    // El último se lleva el restante para asegurar 100%
+                    multiLocalDistribution[local].percentage = Math.round((100 - totalAssigned) * 10) / 10;
+                } else {
+                    multiLocalDistribution[local].percentage = roundedPercentage;
+                    totalAssigned += roundedPercentage;
+                }
+            });
+            
+            renderMultiLocalList();
+        }
+
+        // Actualizar total de porcentaje
+        function updateTotalPercentage() {
+            const total = LOCALES.reduce((sum, local) => {
+                return sum + (multiLocalDistribution[local]?.percentage || 0);
+            }, 0);
+            
+            const roundedTotal = Math.round(total * 10) / 10;
+            const valueSpan = document.getElementById('percentageValue');
+            const statusSpan = document.getElementById('percentageStatus');
+            
+            valueSpan.textContent = roundedTotal + '%';
+            
+            if (roundedTotal === 100) {
+                statusSpan.textContent = '✅';
+                statusSpan.style.color = '#28a745';
+            } else if (roundedTotal < 100) {
+                statusSpan.textContent = `⚠️ Falta ${Math.round((100 - roundedTotal) * 10) / 10}%`;
+                statusSpan.style.color = '#ffc107';
+            } else {
+                statusSpan.textContent = `🚨 Sobra ${Math.round((roundedTotal - 100) * 10) / 10}%`;
+                statusSpan.style.color = '#dc3545';
+            }
+        }
+
+        // Cargar datos del localStorage
+        function loadData() {
+            const saved = localStorage.getItem('nominas_employees');
+            if (saved) {
+                employees = JSON.parse(saved);
+            }
+            
+            const savedNames = localStorage.getItem('nominas_employee_names');
+            if (savedNames) {
+                employeeNames = new Set(JSON.parse(savedNames));
+            }
+        }
+
+        // Guardar datos en localStorage
+        function saveData() {
+            localStorage.setItem('nominas_employees', JSON.stringify(employees));
+            localStorage.setItem('nominas_employee_names', JSON.stringify([...employeeNames]));
+        }
+
+        // Actualizar mes actual
+        function updateCurrentMonth() {
+            const now = new Date();
+            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                          'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            document.getElementById('currentMonth').textContent = `${months[now.getMonth()]} ${now.getFullYear()}`;
+        }
+
+        // Cargar nombres de empleados en el select
+        function loadEmployeeNames() {
+            const select = document.getElementById('employeeSelect');
+            select.innerHTML = '<option value="">-- Seleccionar --</option>';
+            [...employeeNames].sort().forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                select.appendChild(option);
+            });
+        }
+
+        // Toggle nuevo empleado
+        function toggleNewEmployee() {
+            const toggle = document.getElementById('newEmployeeToggle');
+            const existingGroup = document.getElementById('existingEmployeeGroup');
+            const newGroup = document.getElementById('newEmployeeGroup');
+            
+            toggle.classList.toggle('active');
+            
+            if (toggle.classList.contains('active')) {
+                existingGroup.style.display = 'none';
+                newGroup.style.display = 'block';
+                document.getElementById('employeeSelect').value = '';
+            } else {
+                existingGroup.style.display = 'block';
+                newGroup.style.display = 'none';
+                document.getElementById('employeeName').value = '';
+            }
+        }
+
+        // Cargar datos de empleado existente
+        function loadEmployeeData() {
+            const name = document.getElementById('employeeSelect').value;
+            if (!name) return;
+
+            // Buscar el último registro de este empleado
+            const lastRecord = [...employees].reverse().find(e => e.name === name);
+            if (lastRecord) {
+                document.getElementById('local').value = lastRecord.local;
+                document.getElementById('sueldo').value = lastRecord.sueldo;
+            }
+        }
+
+        // Calcular totales en tiempo real
+        function calculateTotals() {
+            const sueldo = parseFloat(document.getElementById('sueldo').value) || 0;
+            const horasExtras = parseFloat(document.getElementById('horasExtras').value) || 0;
+            const adelantos = parseFloat(document.getElementById('adelantos').value) || 0;
+            const efectivo = parseFloat(document.getElementById('efectivo').value) || 0;
+            const transferencia = parseFloat(document.getElementById('transferencia').value) || 0;
+
+            const totalPagar = sueldo + horasExtras - adelantos;
+            const totalPagado = efectivo + transferencia;
+            const pendiente = totalPagar - totalPagado;
+
+            document.getElementById('calcTotalPagar').textContent = totalPagar.toFixed(2) + '€';
+            document.getElementById('calcTotalPagado').textContent = totalPagado.toFixed(2) + '€';
+            document.getElementById('calcPendiente').textContent = pendiente.toFixed(2) + '€';
+        }
+
+        // Abrir modal
+        function openModal(id = null) {
+            editingId = id;
+            const modal = document.getElementById('employeeModal');
+            const form = document.getElementById('employeeForm');
+            form.reset();
+            
+            // FIX iOS: Prevenir scroll del body cuando modal está abierto
+            document.body.style.overflow = 'hidden';
+            document.body.style.position = 'fixed';
+            document.body.style.width = '100%';
+            
+            // Resetear horas extras
+            document.getElementById('horasExtrasCantidad').value = '0';
+            document.getElementById('horasExtrasPrecio').value = '0';
+            document.getElementById('horasExtrasTotal').textContent = '0.00€';
+            document.getElementById('horasExtras').value = '0';
+            
+            // Resetear distribución múltiple
+            multiLocalDistribution = {};
+            LOCALES.forEach(local => {
+                multiLocalDistribution[local] = { checked: false, percentage: 0 };
+            });
+
+            if (id !== null) {
+                // Modo edición
+                document.getElementById('modalTitle').textContent = '✏️ Editar Empleado';
+                const employee = employees.find(e => e.id === id);
+                if (employee) {
+                    document.getElementById('newEmployeeToggle').classList.add('active');
+                    document.getElementById('existingEmployeeGroup').style.display = 'none';
+                    document.getElementById('newEmployeeGroup').style.display = 'block';
+                    document.getElementById('employeeName').value = employee.name;
+                    
+                    // Manejar local o distribución múltiple
+                    if (employee.localDistribution) {
+                        document.getElementById('local').value = 'VARIOS';
+                        multiLocalDistribution = JSON.parse(JSON.stringify(employee.localDistribution));
+                        document.getElementById('multiLocalPanel').style.display = 'block';
+                        renderMultiLocalList();
+                    } else {
+                        document.getElementById('local').value = employee.local;
+                        document.getElementById('multiLocalPanel').style.display = 'none';
+                    }
+                    
+                    document.getElementById('sueldo').value = employee.sueldo;
+                    document.getElementById('nomina').value = employee.nomina;
+                    
+                    // Cargar horas extras (cantidad y precio si están guardados)
+                    if (employee.horasExtrasCantidad !== undefined && employee.horasExtrasPrecio !== undefined) {
+                        document.getElementById('horasExtrasCantidad').value = employee.horasExtrasCantidad;
+                        document.getElementById('horasExtrasPrecio').value = employee.horasExtrasPrecio.toFixed(2);
+                        calculateHorasExtras();
+                    } else {
+                        // Si es un empleado viejo sin estos datos, usar el valor antiguo
+                        document.getElementById('horasExtrasCantidad').value = 0;
+                        document.getElementById('horasExtrasPrecio').value = 0;
+                        document.getElementById('horasExtras').value = employee.horasExtras || 0;
+                        document.getElementById('horasExtrasTotal').textContent = (employee.horasExtras || 0).toFixed(2) + '€';
+                    }
+                    
+                    document.getElementById('adelantos').value = employee.adelantos;
+                    document.getElementById('efectivo').value = employee.efectivo;
+                    document.getElementById('transferencia').value = employee.transferencia;
+                    document.getElementById('employeeId').value = id;
+                    calculateTotals();
+                }
+            } else {
+                // Modo nuevo
+                document.getElementById('modalTitle').textContent = '➕ Añadir Empleado';
+                document.getElementById('newEmployeeToggle').classList.remove('active');
+                document.getElementById('existingEmployeeGroup').style.display = 'block';
+                document.getElementById('newEmployeeGroup').style.display = 'none';
+                document.getElementById('multiLocalPanel').style.display = 'none';
+                calculateTotals();
+            }
+
+            modal.classList.add('active');
+        }
+
+        // Cerrar modal
+        function closeModal() {
+            document.getElementById('employeeModal').classList.remove('active');
+            editingId = null;
+            
+            // FIX iOS: Restaurar scroll del body
+            document.body.style.overflow = '';
+            document.body.style.position = '';
+            document.body.style.width = '';
+        }
+
+        // Guardar empleado
+        function saveEmployee(event) {
+            event.preventDefault();
+
+            const toggle = document.getElementById('newEmployeeToggle');
+            let name;
+            
+            if (toggle.classList.contains('active')) {
+                name = document.getElementById('employeeName').value.trim();
+            } else {
+                name = document.getElementById('employeeSelect').value;
+            }
+
+            if (!name) {
+                alert('Por favor, selecciona o escribe el nombre del empleado');
+                return;
+            }
+
+            const localValue = document.getElementById('local').value;
+            
+            // Validar distribución múltiple si aplica
+            if (localValue === 'VARIOS') {
+                const total = LOCALES.reduce((sum, local) => {
+                    return sum + (multiLocalDistribution[local]?.percentage || 0);
+                }, 0);
+                
+                const roundedTotal = Math.round(total * 10) / 10;
+                
+                if (roundedTotal !== 100) {
+                    alert(`La distribución debe sumar 100%. Actualmente suma ${roundedTotal}%`);
+                    return;
+                }
+                
+                const hasChecked = LOCALES.some(local => multiLocalDistribution[local]?.checked);
+                if (!hasChecked) {
+                    alert('Debes seleccionar al menos un local');
+                    return;
+                }
+            }
+
+            const employeeData = {
+                id: editingId !== null ? editingId : Date.now(),
+                name: name,
+                sueldo: parseFloat(document.getElementById('sueldo').value) || 0,
+                nomina: parseFloat(document.getElementById('nomina').value) || 0,
+                horasExtras: parseFloat(document.getElementById('horasExtras').value) || 0,
+                horasExtrasCantidad: parseFloat(document.getElementById('horasExtrasCantidad').value) || 0,
+                horasExtrasPrecio: parseFloat(document.getElementById('horasExtrasPrecio').value) || 0,
+                adelantos: parseFloat(document.getElementById('adelantos').value) || 0,
+                efectivo: parseFloat(document.getElementById('efectivo').value) || 0,
+                transferencia: parseFloat(document.getElementById('transferencia').value) || 0,
+            };
+
+            // Guardar local o distribución
+            if (localValue === 'VARIOS') {
+                employeeData.local = 'VARIOS';
+                employeeData.localDistribution = JSON.parse(JSON.stringify(multiLocalDistribution));
+            } else {
+                employeeData.local = localValue;
+                employeeData.localDistribution = null;
+            }
+
+            // Calcular campos derivados
+            employeeData.totalPagar = employeeData.sueldo + employeeData.horasExtras - employeeData.adelantos;
+            employeeData.totalPagado = employeeData.efectivo + employeeData.transferencia;
+            employeeData.pendiente = employeeData.totalPagar - employeeData.totalPagado;
+
+            if (editingId !== null) {
+                // Editar existente
+                const index = employees.findIndex(e => e.id === editingId);
+                employees[index] = employeeData;
+            } else {
+                // Añadir nuevo
+                employees.push(employeeData);
+                employeeNames.add(name);
+            }
+
+            saveData();
+            updateEmployeeList();
+            updateSummary();
+            loadEmployeeNames();
+            closeModal();
+        }
+
+        // Eliminar empleado
+        function deleteEmployee(id) {
+            if (confirm('¿Estás seguro de que quieres eliminar este empleado?')) {
+                employees = employees.filter(e => e.id !== id);
+                saveData();
+                updateEmployeeList();
+                updateSummary();
+            }
+        }
+
+        // Filtrar por local
+        function filterByLocal() {
+            currentFilter = document.getElementById('localFilter').value;
+            updateEmployeeList();
+        }
+
+        // Actualizar lista de empleados
+        function updateEmployeeList() {
+            const container = document.getElementById('employeeList');
+            let filteredEmployees = employees;
+
+            if (currentFilter) {
+                filteredEmployees = employees.filter(e => {
+                    if (e.local === 'VARIOS' && e.localDistribution) {
+                        // Si tiene distribución múltiple, verificar si el filtro está en alguno de los locales
+                        return e.localDistribution[currentFilter]?.checked;
+                    }
+                    return e.local === currentFilter;
+                });
+            }
+
+            if (filteredEmployees.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3>No hay empleados registrados</h3>
+                        <p>Haz clic en "Añadir Empleado" para empezar</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredEmployees.map(emp => {
+                let statusClass = 'paid';
+                let statusText = '✅ Pagado';
+                
+                if (emp.pendiente > 0) {
+                    statusClass = emp.pendiente > 500 ? 'alert' : 'pending';
+                    statusText = emp.pendiente > 500 ? '🚨 Pendiente Alto' : '⚠️ Pendiente';
+                }
+
+                // Generar display de local(es)
+                let localDisplay = '';
+                if (emp.local === 'VARIOS' && emp.localDistribution) {
+                    const activeLocals = LOCALES.filter(l => emp.localDistribution[l]?.checked);
+                    localDisplay = `
+                        <div class="employee-local">VARIOS</div>
+                        <div class="multi-local-display">
+                            ${activeLocals.map(local => 
+                                `<span class="local-badge">${local}: ${emp.localDistribution[local].percentage}%</span>`
+                            ).join('')}
+                        </div>
+                    `;
+                } else {
+                    localDisplay = `<div class="employee-local">${emp.local}</div>`;
+                }
+
+                return `
+                    <div class="employee-card ${statusClass}">
+                        <div class="employee-header">
+                            <div>
+                                <div class="employee-name">${emp.name}</div>
+                                ${localDisplay}
+                            </div>
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                        </div>
+                        <div class="employee-details">
+                            <div class="detail-item">
+                                <span class="detail-label">💰 Sueldo:</span>
+                                <span class="detail-value">${emp.sueldo.toFixed(2)}€</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">📝 Nómina:</span>
+                                <span class="detail-value">${emp.nomina.toFixed(2)}€</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">⏰ H. Extras:</span>
+                                <span class="detail-value">${emp.horasExtras.toFixed(2)}€${emp.horasExtrasCantidad ? ` (${emp.horasExtrasCantidad}h × ${emp.horasExtrasPrecio.toFixed(2)}€)` : ''}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">💸 Adelantos:</span>
+                                <span class="detail-value">${emp.adelantos.toFixed(2)}€</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">💵 Efectivo:</span>
+                                <span class="detail-value">${emp.efectivo.toFixed(2)}€</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">🏦 Transfer.:</span>
+                                <span class="detail-value">${emp.transferencia.toFixed(2)}€</span>
+                            </div>
+                        </div>
+                        <div class="employee-summary">
+                            <div class="summary-row">
+                                <span>Total a Pagar:</span>
+                                <span>${emp.totalPagar.toFixed(2)}€</span>
+                            </div>
+                            <div class="summary-row">
+                                <span>Total Pagado:</span>
+                                <span>${emp.totalPagado.toFixed(2)}€</span>
+                            </div>
+                            <div class="summary-row total">
+                                <span>Pendiente:</span>
+                                <span style="color: ${emp.pendiente > 0 ? '#dc3545' : '#28a745'}">${emp.pendiente.toFixed(2)}€</span>
+                            </div>
+                        </div>
+                        <div class="employee-actions">
+                            <button class="btn btn-edit" data-employee-id="${emp.id}">✏️ Editar</button>
+                            <button class="btn btn-danger" data-employee-id="${emp.id}">🗑️ Eliminar</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Añadir event listeners a los botones dinámicos
+            document.querySelectorAll('.btn-edit').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const employeeId = parseInt(this.getAttribute('data-employee-id'));
+                    openModal(employeeId);
+                });
+            });
+            
+            document.querySelectorAll('.btn-danger').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const employeeId = parseInt(this.getAttribute('data-employee-id'));
+                    deleteEmployee(employeeId);
+                });
+            });
+        }
+
+        // Actualizar resumen
+        function updateSummary() {
+            const total = employees.reduce((acc, emp) => ({
+                count: acc.count + 1,
+                toPay: acc.toPay + emp.totalPagar,
+                paid: acc.paid + emp.totalPagado,
+                pending: acc.pending + emp.pendiente
+            }), { count: 0, toPay: 0, paid: 0, pending: 0 });
+
+            document.getElementById('totalEmployees').textContent = total.count;
+            document.getElementById('totalToPay').textContent = total.toPay.toFixed(2) + '€';
+            document.getElementById('totalPaid').textContent = total.paid.toFixed(2) + '€';
+            document.getElementById('totalPending').textContent = total.pending.toFixed(2) + '€';
+        }
+
+        // Cerrar mes y generar PDF
+        async function closeMonth() {
+            if (employees.length === 0) {
+                alert('No hay empleados para cerrar el mes');
+                return;
+            }
+
+            const pendingTotal = employees.reduce((sum, emp) => sum + emp.pendiente, 0);
+            if (pendingTotal > 0) {
+                if (!confirm(`Hay ${pendingTotal.toFixed(2)}€ pendientes de pago. ¿Seguro que quieres cerrar el mes?`)) {
+                    return;
+                }
+            }
+
+            if (!confirm('¿Cerrar el mes y generar PDF? Esta acción guardará el mes en el histórico.')) {
+                return;
+            }
+
+            await generatePDF();
+            
+            // Guardar en histórico
+            const now = new Date();
+            const monthKey = `nominas_history_${now.getFullYear()}_${now.getMonth() + 1}`;
+            localStorage.setItem(monthKey, JSON.stringify({
+                date: now.toISOString(),
+                employees: employees,
+                summary: {
+                    total: employees.length,
+                    toPay: employees.reduce((sum, e) => sum + e.totalPagar, 0),
+                    paid: employees.reduce((sum, e) => sum + e.totalPagado, 0),
+                    pending: employees.reduce((sum, e) => sum + e.pendiente, 0)
+                }
+            }));
+
+            if (confirm('Mes cerrado. ¿Quieres limpiar la lista para empezar el nuevo mes?')) {
+                employees = [];
+                saveData();
+                updateEmployeeList();
+                updateSummary();
+            }
+        }
+
+        // Generar PDF
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const now = new Date();
+            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                          'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const monthYear = `${months[now.getMonth()]} ${now.getFullYear()}`;
+
+            // Título
+            doc.setFontSize(20);
+            doc.setFont(undefined, 'bold');
+            doc.text('INFORME MENSUAL DE NÓMINAS', 105, 20, { align: 'center' });
+            doc.setFontSize(14);
+            doc.text(monthYear, 105, 30, { align: 'center' });
+
+            // Resumen por local
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('RESUMEN POR LOCAL:', 20, 45);
+            
+            const locales = ['ORIHUELA 1', 'ORIHUELA 2', 'BENEJÚZAR', 'BIGASTRO', 'CATRAL', 'PUB', 'CHIPI'];
+            let y = 55;
+            
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            // Calcular totales por local (considerando distribución múltiple)
+            const localTotals = {};
+            locales.forEach(local => localTotals[local] = { count: 0, total: 0 });
+            
+            employees.forEach(emp => {
+                if (emp.local === 'VARIOS' && emp.localDistribution) {
+                    LOCALES.forEach(local => {
+                        if (emp.localDistribution[local]?.checked) {
+                            const percentage = emp.localDistribution[local].percentage / 100;
+                            localTotals[local].count += percentage;
+                            localTotals[local].total += emp.totalPagar * percentage;
+                        }
+                    });
+                } else if (emp.local !== 'VARIOS') {
+                    localTotals[emp.local].count += 1;
+                    localTotals[emp.local].total += emp.totalPagar;
+                }
+            });
+            
+            locales.forEach(local => {
+                if (localTotals[local].count > 0) {
+                    const count = Math.round(localTotals[local].count * 10) / 10;
+                    doc.text(`${local}: ${count} empleados - ${localTotals[local].total.toFixed(2)}€`, 25, y);
+                    y += 7;
+                }
+            });
+
+            // Total general
+            y += 5;
+            doc.setFont(undefined, 'bold');
+            const totalGeneral = employees.reduce((sum, e) => sum + e.totalPagar, 0);
+            doc.text(`TOTAL: ${employees.length} empleados - ${totalGeneral.toFixed(2)}€`, 25, y);
+
+            // Detalle por empleado
+            y += 15;
+            doc.setFontSize(12);
+            doc.text('DETALLE POR EMPLEADO:', 20, y);
+            y += 10;
+
+            doc.setFontSize(9);
+            
+            // Agrupar por local principal
+            locales.forEach(local => {
+                const localEmployees = employees.filter(e => {
+                    if (e.local === 'VARIOS' && e.localDistribution) {
+                        return e.localDistribution[local]?.checked;
+                    }
+                    return e.local === local;
+                });
+                
+                if (localEmployees.length > 0) {
+                    if (y > 250) {
+                        doc.addPage();
+                        y = 20;
+                    }
+                    
+                    doc.setFont(undefined, 'bold');
+                    doc.text(local, 20, y);
+                    y += 7;
+                    
+                    doc.setFont(undefined, 'normal');
+                    localEmployees.forEach(emp => {
+                        if (y > 270) {
+                            doc.addPage();
+                            y = 20;
+                        }
+                        
+                        doc.text(emp.name, 25, y);
+                        y += 5;
+                        
+                        // Mostrar distribución si es múltiple
+                        if (emp.local === 'VARIOS' && emp.localDistribution) {
+                            const activeLocals = LOCALES.filter(l => emp.localDistribution[l]?.checked);
+                            const distribution = activeLocals.map(l => 
+                                `${l}: ${emp.localDistribution[l].percentage}%`
+                            ).join(', ');
+                            doc.setFontSize(8);
+                            doc.text(`  Locales: ${distribution}`, 25, y);
+                            y += 4;
+                            doc.setFontSize(9);
+                        }
+                        
+                        // Mostrar desglose de horas extras si está disponible
+                        const horasExtrasText = emp.horasExtrasCantidad 
+                            ? `${emp.horasExtras.toFixed(2)}€ (${emp.horasExtrasCantidad}h × ${emp.horasExtrasPrecio.toFixed(2)}€/h)`
+                            : `${emp.horasExtras.toFixed(2)}€`;
+                        
+                        doc.text(`  Sueldo: ${emp.sueldo.toFixed(2)}€ | Adelantos: ${emp.adelantos.toFixed(2)}€ | H.Extras: ${horasExtrasText}`, 25, y);
+                        y += 5;
+                        doc.text(`  Total a pagar: ${emp.totalPagar.toFixed(2)}€ | Pagado: ${emp.totalPagado.toFixed(2)}€ | Pendiente: ${emp.pendiente.toFixed(2)}€`, 25, y);
+                        y += 7;
+                    });
+                    y += 3;
+                }
+            });
+
+            // Fecha de generación
+            if (y > 270) {
+                doc.addPage();
+                y = 20;
+            }
+            y += 10;
+            doc.setFontSize(8);
+            doc.text(`Generado el: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`, 105, y, { align: 'center' });
+
+            // Guardar
+            doc.save(`Nominas_${monthYear.replace(' ', '_')}.pdf`);
+        }
+
+        // Mostrar histórico
+        function showHistory() {
+            alert('Funcionalidad de histórico en desarrollo. Por ahora, los PDFs se descargan directamente al cerrar el mes.');
+        }
+
+        // Inicializar al cargar
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
